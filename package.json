@@ -1,0 +1,50 @@
+{
+  "name": "dsh-plugin-yaoguang-team",
+  "version": "1.4.1",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "摇光 · DSH Web 原生共享会话、协作与个人模型网关",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ZielonaNoir/dsh-plugin-yaoguang-team.git"
+  },
+  "files": [
+    "client.js",
+    "index.js",
+    "credentials.js",
+    "examples/web.patch.yml",
+    "PROTOCOL.md"
+  ],
+  "scripts": {
+    "test": "node --check index.js && node --check credentials.js && node --check client.js && node --test tests/*.test.mjs"
+  },
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./credentials": "./credentials.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "dsh": "0.3.0-rc.2"
+  },
+  "dsh": {
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-api-remote-access",
+        "@deepseek-ai/dsh-api-session-controller",
+        "@deepseek-ai/dsh-api-workspace-controller",
+        "@deepseek-ai/dsh-client-ui-workspace",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-chat",
+        "@deepseek-ai/dsh-client-ui-context-menu",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-settings-general"
+      ]
+    }
+  }
+}

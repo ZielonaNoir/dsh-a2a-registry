@@ -1,0 +1,49 @@
+# 摇光 · DSH 原生共享会话
+
+在 DeepSeek Harness Web 的工作区树里增加「共享会话」文件夹。点开会话沿用原生聊天记录、输入框、草稿和键盘操作。私人会话行的分享按钮打开摇光的成员与 Agent 管理弹窗。
+
+| 项目 | 支持范围 |
+| --- | --- |
+| 运行环境 | DSH Web `0.3.0-rc.2`，React 由宿主提供 |
+| 共享对话 | 一人或多人向一个或多个获授权 Agent 发文字，支持定向选择、历史分页、投递状态与重试 |
+| 历史 | 主动预览并确认的用户和助手问答文字。排除附件、工具记录、推理、系统消息和摘要替换事件 |
+| 模型网关 | 打开原生模型设置。企业环境另行加载可选的加密凭据适配器 |
+
+## 安装和边界
+
+这个私有仓库维护插件源码。摇光工作台负责登录、成员和 Agent 授权、历史确认、消息投递、PostgreSQL 存储和实时通知。插件运行在同源 DSH iframe 中，依赖下文的宿主协议。单独打开 DSH 不会获得摇光里的共享会话或账号权限。
+
+用 Node.js 24 测试并打包，无需安装构建依赖。
+
+```sh
+npm test
+npm pack --ignore-scripts
+```
+
+在隔离的 DSH Web 项目里将生成的压缩包安装到 DSH 可以解析的 `node_modules`，再使用 [Web 配置示例](examples/web.patch.yml)。以下命令假定项目已经装有匹配版本的 DSH。
+
+```sh
+npm install --offline --ignore-scripts --no-audit --no-fund --no-save ./dsh-plugin-yaoguang-team-1.4.1.tgz
+dsh web --patch ./node_modules/dsh-plugin-yaoguang-team/examples/web.patch.yml --no-open
+```
+
+生产环境由 [Robot 工作台](https://github.com/ZielonaNoir/Robot/tree/main/T2-Robot/projects/robot-workbench/deploy/lianyin) 校验版本和哈希后挂载四个运行文件。无需在用户容器里克隆仓库、保存 GitHub 令牌或执行安装脚本。禁止把主密钥、个人配置、登录信息、对话或私有工作目录放进插件包。
+
+### 可选的加密凭据入口
+
+默认入口 `index.js` 无需访问凭据。仅在摇光受管容器中，由宿主配置加载 `dsh-plugin-yaoguang-team/credentials`，依赖 `/app/node_modules/@deepseek-ai` 和预加载的 `/web/vault-boot.mjs`。密钥派生、密文持久化和启动检查由宿主负责。普通 DSH 用户仅加载 Web 示例，保留其现有凭据配置。
+
+## 与宿主对接
+
+插件只接受同源直接父窗口的消息。父页面也须检查消息来源和 iframe 的 `contentWindow`。服务端对每次读写单独校验权限。详细字段见 [消息协议](PROTOCOL.md)。
+
+1. 插件发送 `yg-plugin-ready`，父页面回传 `yg-inbox`。仅投影获授权的会话标题。
+2. 用户选择会话时插件发送 `yg-room`。父页面更新路由，返回活动会话 ID 以及匹配权限版本的 `yg-thread`。共享记录只在内存中展示。
+3. 原生输入框经 `yg-prompt` 提交。服务端确认后回传 `yg-receipt`，再刷新消息。移除授权时清理对应会话、草稿、待确认请求和界面入口。
+4. 旧的摇光页面缺少修订号或时间戳时，插件暂停共享显示，提示保存草稿并刷新。请配套升级宿主，避免长期混用。
+
+## 发布与验证
+
+- 修改源码和测试，运行 `npm test`，检查 `npm pack --dry-run`。更新清单版本，推送私有仓库的提交和对应 `vX.Y.Z` 标签。发布私有 GitHub Release 并附上包和 SHA-256。包标记为 `private`，不发往 npm 注册表。
+- 工作台同步该标签，校验部署快照后再发布。升级前在隔离环境分别验证新旧页面、桌面和手机、双账号授权与撤权。回滚时配套恢复工作台和插件，不变更任何用户卷。
+- 当前实现借用 DSH 的 `ClientSession.remote`、`doOpen`、`installWindow` 和工作区视图接口。升级 DSH 前应复测原生树、会话切换、草稿、权限变化与热加载。此版本不承诺其他 DSH 版本兼容。
