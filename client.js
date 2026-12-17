@@ -2,7 +2,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-plugin-yaoguang-team',
   factory(require) {
-    const { createElement: h, useSyncExternalStore } = require('react')
+    const { createElement: h, Fragment, useSyncExternalStore } = require('react')
     const models = 'yg-models'
     const send = (type, detail = {}) => {
       if (parent !== window) parent.postMessage({ type, ...detail }, location.origin)
@@ -227,6 +227,31 @@ window.__ModuleLoader__.load({
               }),
             ),
           )
+        }
+        // Only explicit row actions carry a local reference. URL fragments never
+        // enter HTTP requests, reverse proxy logs or registry indexes.
+        const registry = 'yg-disclosures'
+        const disclosurePath = 'M12 16V3m-5 5 5-5 5 5M4 13v7h16v-7'
+        const Disclose = icon(disclosurePath)
+        const isNative = (id) => /^session-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)
+        let disclosure = null
+        function showDisclosure(id) {
+          if (!snapshot.share || !isNative(id)) return
+          disclosure = id
+          if (current() !== registry) open(registry)
+          publish({ ...snapshot })
+        }
+        function Registry() {
+          const { share } = useInbox()
+          const sid = share && disclosure
+          return h('iframe', {
+            title: 'DSH 注册站',
+            src: '/dsh-registry/' + (sid ? '#disclose=' + sid : ''),
+            referrerPolicy: 'no-referrer',
+            allow: 'clipboard-write',
+            key: sid || registry,
+            style: { border: 0, display: 'block', width: '100%', height: '100%' },
+          })
         }
         const Share = icon(
           'M15 8a3 3 0 1 0 0-4 3 3 0 0 0 0 4ZM7 14a3 3 0 1 0 0-4 3 3 0 0 0 0 4Zm8 6a3 3 0 1 0 0-4 3 3 0 0 0 0 4ZM8 10l7-3M8 14l7 3',
@@ -770,7 +795,7 @@ window.__ModuleLoader__.load({
           }
           if (!share) return null
           const shared = rooms.find((r) => r.native === sessionId)
-          return h(
+          const shareButton = h(
             'button',
             {
               className: 'yg-share',
@@ -787,6 +812,27 @@ window.__ModuleLoader__.load({
             },
             h(Share, { size: 15 }),
           )
+          if (!isNative(sessionId)) return shareButton
+          return h(
+            Fragment,
+            null,
+            h(
+              'button',
+              {
+                className: 'yg-share yg-disclose',
+                type: 'button',
+                title: '披露对话',
+                'aria-label': '披露对话',
+                onClick: (event) => {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  showDisclosure(sessionId)
+                },
+              },
+              h(Disclose, { size: 15 }),
+            ),
+            shareButton,
+          )
         }
         for (const name of [
           'sidebar.workspaces.session.row.action',
@@ -796,6 +842,7 @@ window.__ModuleLoader__.load({
             ctx.slots.register({ name, id: 'yg-share', order: 10 }, RowShare),
           )
         const panels = [
+          [registry, 'DSH 注册站', -18, Registry, 'M3 5h18v6H3zM3 14h18v6H3zM6 8h2M6 17h2'],
           [
             models,
             '模型网关',
@@ -1049,6 +1096,7 @@ window.__ModuleLoader__.load({
           const stopSessions = sessions.list.subscribe(syncTree)
           const stopSelect = workspace.selection.subscribe(select)
           const unsubscribe = ctx.layout.panelInfo.subscribe(() => {
+            if (current() !== registry) disclosure = null
             if (syncing || (!snapshot.enabled && !snapshot.models && current() !== models)) return
             if (current() === models) send('yg-panel-models')
             else if (current() !== null || !virtual(selected())) send('yg-panel-native')

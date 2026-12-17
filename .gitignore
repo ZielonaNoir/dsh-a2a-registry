@@ -4,3 +4,17 @@ coverage/
 .env*
 *.log
 .dsh/
+
+*.pem
+*.key
+*.pub
+*.device
+*.device.tmp
+*.zstd
+*.pyc
+__pycache__/
+*.dump
+*.sql.gz
+*.lock.tmp
+identity.key
+*.device.tmp.*

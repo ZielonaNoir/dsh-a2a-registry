@@ -1,12 +1,12 @@
 {
   "name": "dsh-plugin-yaoguang-team",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "private": true,
   "license": "UNLICENSED",
-  "description": "摇光 · DSH Web 原生共享会话、协作与个人模型网关",
+  "description": "摇光 · DSH Web 原生共享会话、持续披露、A2A 与个人模型网关",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ZielonaNoir/dsh-plugin-yaoguang-team.git"
+    "url": "git+https://github.com/ZielonaNoir/dsh-a2a-registry.git"
   },
   "files": [
     "client.js",

@@ -336,10 +336,14 @@ test('shared tree hydrates a native session, routes text once and drops the room
   assert.equal(state.byId[sid].projections.values.title, '评审')
   assert.equal(
     slots.some(
-      (s) => s.name === 'sidebar.footer.action' || (s.name === 'main' && s.key !== 'yg-models'),
+      (s) =>
+        s.name === 'sidebar.footer.action' ||
+        (s.name === 'main' && !['yg-models', 'yg-disclosures'].includes(s.key)),
     ),
     false,
   )
+  assert.ok(slots.some((s) => s.name === 'main' && s.key === 'yg-disclosures'))
+  assert.ok(slots.some((s) => s.name === 'sidebar.panellist' && s.label?.() === 'DSH 注册站'))
   assert.ok(slots.some((s) => s.name === 'conversation.input.right'))
   assert.equal(ctx.remoteAccess.source('session', sid, 'session/delete').getSnapshot(), false)
   assert.equal(ctx.remoteAccess.source('session', 'private', 'session/delete'), true)

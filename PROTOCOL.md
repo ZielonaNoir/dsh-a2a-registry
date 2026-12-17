@@ -72,3 +72,7 @@
 - `yg-info`、`yg-targets`、`yg-older`、`yg-reload` 分别请求详情、选择接收者、加载历史或刷新，携带 `id`、`revision`。
 - `yg-prompt` 携带 `id, revision, requestId, nonce, text, targets`。父页面校验当前会话、目标和 1 至 6000 字符的文字，后端检查成员和 Agent 授权，并按 nonce 去重。父页面发送 `yg-receipt`，携带 `id, requestId` 和已保存消息的 `message` ID 或 `error`，随后更新会话。20 秒未收到确认时，同内容同目标重试复用 nonce。
 - 原发送者可对仍获授权的失败目标提交 `yg-retry`，包含 `id, revision, message, agent, attempt`。父页面和服务端按当前状态重新验证。
+
+## 披露入口
+
+DSH Web 的原生侧边栏面板为 `yg-disclosures`，会话行的 `披露对话` 只接受原生 `session-<uuid>`。面板按同源路径 `/dsh-registry/` 嵌入，显式选中的会话引用放在 URL 片段中，面板加载后清除片段。目录入口不带任何会话引用。预览和本地发布走签名转发的 `local/command`，不通过共享会话房间消息转发。注册站侧的对话映射使用新随机标识。参见[注册站接口与部署](registry/README.md)。

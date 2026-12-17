@@ -1,0 +1,26 @@
+{
+  "name": "@yaoguang/dsh-registry",
+  "private": true,
+  "description": "摇光 DSH 披露注册站与本地出站同步代理",
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24.11.0"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "agent": "node agent.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:browser": "node test/browser.mjs",
+    "test:isolated": "node test/isolated.mjs"
+  },
+  "dependencies": {
+    "lucide": "0.577.0",
+    "pg": "8.23.1",
+    "ws": "8.23.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0"
+  }
+}
