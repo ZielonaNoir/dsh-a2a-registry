@@ -11,6 +11,7 @@ import { journal } from '../device/journal.mjs'
 // proxy only. Never point this fixture at a personal profile or a running DSH.
 const bin = process.env.DSH_FIXTURE
 const archive = process.env.SYNTHETIC_ARCHIVE
+if (process.env.DSH_SCREENSHOTS) fs.mkdirSync(process.env.DSH_SCREENSHOTS, { recursive: true })
 const proxy = await import(pathToFileURL(process.env.TEST_PROXY))
 const sid = basename(dirname(archive)),
   bytes = fs.readFileSync(archive)
@@ -120,21 +121,19 @@ try {
   p.setDefaultTimeout(9000)
   await p.goto(base)
   const frame = p.frameLocator('iframe').first()
-  await frame
-    .getByRole('button', { name: '继续', exact: true })
-    .first()
-    .click({ timeout: 2800 })
-    .catch(() => {})
+  // Each fixture has a fresh profile. Wait for first-run loading before dismissing the preview.
+  await frame.getByText('预览版说明', { exact: true }).first().waitFor({ timeout: 18000 })
+  await frame.getByText('继续', { exact: true }).first().click()
   await frame
     .getByText('开始使用', { exact: true })
     .first()
-    .click({ timeout: 2000 })
+    .click({ timeout: 5000 })
     .catch(() => {})
   await p.keyboard.press('Escape')
   await frame
     .getByText('选择工作区', { exact: true })
     .first()
-    .click({ timeout: 1200 })
+    .click({ timeout: 3000 })
     .catch(() => {})
   await p.keyboard.press('Escape')
   await frame.getByText('DSH 注册站', { exact: true }).first().waitFor()
@@ -156,7 +155,8 @@ try {
     .waitFor()
   await capture('native-modal')
   assert.equal((await h.api(a)).streams.length, 0)
-  console.log('PASS native DSH private row → registry preview, no publication on preview', errs)
+  assert.deepEqual(errs, [])
+  console.log('PASS native DSH private row → registry preview, no publication on preview')
 } catch (e) {
   if (p) {
     console.log(

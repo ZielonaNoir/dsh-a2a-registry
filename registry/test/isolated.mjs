@@ -79,25 +79,35 @@ try {
   const migration = readFileSync('db/001.sql', 'utf8')
   sql("CREATE ROLE dshreg LOGIN NOBYPASSRLS NOSUPERUSER PASSWORD '" + password + "';\n" + migration)
   sql(migration)
+  const db = {
+    PGUSER: 'dshreg',
+    PGPASSWORD: password,
+    PGHOST: '127.0.0.1',
+    PGPORT: port,
+    PGDATABASE: pg,
+    DSH_TEST_DB: pg,
+  }
   const run = (...args) =>
     execFileSync(process.execPath, args, {
       stdio: 'inherit',
       windowsHide: true,
       timeout: 150000,
-      env: {
-        ...process.env,
-        PGUSER: 'dshreg',
-        PGPASSWORD: password,
-        PGHOST: '127.0.0.1',
-        PGPORT: port,
-        PGDATABASE: pg,
-        DSH_TEST_DB: pg,
-      },
+      env: { ...process.env, ...db },
     })
-  run('--test', 'test/protocol.test.mjs', 'test/security.test.mjs')
-  sql('SET client_min_messages=notice;\n' + readFileSync('test/retention.sql', 'utf8'))
-  run('test/standalone.mjs', id)
-  if (process.argv.includes('--browser')) run('test/browser.mjs')
+  const dev = process.argv.includes('--dev')
+  const browser = process.argv.includes('--browser')
+  if (!dev) {
+    run('--test', 'test/protocol.test.mjs', 'test/security.test.mjs')
+    sql('SET client_min_messages=notice;\n' + readFileSync('test/retention.sql', 'utf8'))
+    run('test/standalone.mjs', id)
+    if (browser) run('test/browser.mjs')
+    if (process.argv.includes('--native')) run('test/native.mjs')
+  }
+  if (dev || browser) {
+    Object.assign(process.env, db)
+    const { development } = await import('./development.mjs')
+    await development(!dev)
+  }
 } finally {
   stop()
 }

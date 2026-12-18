@@ -17,6 +17,44 @@ const run = (name, fn) =>
 const user = (x) => ({ kind: 'member', subject: x.id })
 const until = () => Date.now() + 86400000
 run(
+  'only signed-in clients can load the compiled console under the registry base path',
+  async (h) => {
+    const headers = { cookie: 'test=alice' }
+    const get = (file, authenticated = true) =>
+      fetch(h.endpoint + file, { headers: authenticated ? headers : {} })
+    assert.equal((await get('', false)).status, 401)
+    const index = await get('')
+    assert.equal(index.status, 200)
+    assert.match(index.headers.get('content-type'), /^text\/html/)
+    assert.match(index.headers.get('cache-control'), /no-store/)
+    const html = await index.text()
+    assert.doesNotMatch(html, /src\/|@vite|localhost/)
+    for (const [ext, mime] of [
+      ['js', 'javascript'],
+      ['css', 'css'],
+    ]) {
+      const path = [
+        ...html.matchAll(/(?:src|href)="\/dsh-registry\/(assets\/[\w-]+\.(js|css))"/g),
+      ].find((m) => m[2] === ext)?.[1]
+      assert(path, 'missing compiled ' + ext)
+      assert.equal((await get(path, false)).status, 401)
+      const r = await get(path)
+      assert.equal(r.status, 200)
+      assert(r.headers.get('content-type').startsWith('text/' + mime))
+      assert((await r.text()).length > 1000)
+    }
+    for (const path of [
+      'app.js',
+      'src/main.tsx',
+      'assets/missing.js',
+      'vite.config.ts',
+      'bun.lock',
+      'server.mjs',
+    ])
+      assert.equal((await get(path)).status, 404, path)
+  },
+)
+run(
   'browser origin, disjoint accounts and groups, explicit scope, attachment policy and RLS',
   async (h) => {
     const {

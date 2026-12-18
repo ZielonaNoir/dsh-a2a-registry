@@ -4,56 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="referrer" content="no-referrer" />
+    <link rel="icon" type="image/svg+xml" href="./src/mark.svg?inline" />
     <title>DSH 注册站 · 摇光</title>
-    <link rel="stylesheet" href="./style.css" />
-    <link rel="stylesheet" href="./console.css" />
-    <script src="./lucide.js" defer></script>
-    <script type="module" src="./app.js"></script>
   </head>
   <body>
-    <header>
-      <button id="menu" aria-label="切换菜单" aria-expanded="false" data-action="menu">
-        <i data-lucide="menu"></i>
-      </button>
-      <a class="brand" href="./" aria-label="摇光 DSH 注册站"
-        ><svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true">
-          <path
-            fill="#142942"
-            d="M4 29C4 15 15 5 29 5h15L33 16h-4c-8 0-14 6-14 13v15L4 55zM60 35c0 14-11 24-25 24H20l11-11h4c8 0 14-6 14-13V20L60 9z"
-          />
-          <path fill="#1662f0" d="M18 38 38 18h9v9L27 47h-9z" />
-        </svg>
-        <strong>摇光</strong><span>/</span><b>DSH 注册站</b></a
-      >
-      <div class="divider"></div>
-      <button
-        id="org-select"
-        data-action="organizations"
-        aria-haspopup="true"
-        aria-expanded="false"
-      >
-        选择组织
-      </button>
-      <div class="spacer"></div>
-      <a href="/" target="_top" class="return">返回工作台</a>
-      <button id="find" data-action="search" aria-label="搜索命令">
-        <i data-lucide="search"></i><span>搜索…</span><kbd>Ctrl K</kbd>
-      </button>
-      <button
-        id="avatar"
-        class="avatar"
-        data-action="profile"
-        aria-haspopup="true"
-        aria-expanded="false"
-        aria-label="账号菜单"
-      ></button>
-      <div id="popover" hidden></div>
-    </header>
-    <div id="layout">
-      <aside id="sidebar" aria-label="工作区导航"></aside>
-      <main id="main"><div class="empty" role="status">正在验证摇光账号…</div></main>
-    </div>
-    <dialog id="modal" aria-labelledby="modal-title"></dialog>
-    <div id="toast" role="status" hidden></div>
+    <div id="root"></div>
+    <script type="module" src="./src/main.tsx"></script>
   </body>
 </html>

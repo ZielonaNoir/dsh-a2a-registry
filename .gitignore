@@ -1,4 +1,6 @@
 node_modules/
+registry/web/dist/
+registry/web/.vite/
 *.tgz
 coverage/
 .env*

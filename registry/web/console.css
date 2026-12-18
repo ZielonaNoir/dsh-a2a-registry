@@ -16,10 +16,6 @@ header {
 .brand span {
   margin: 0 5px;
 }
-.brand svg {
-  width: 25px;
-  height: 25px;
-}
 .brand b {
   font-weight: 550;
 }
@@ -103,7 +99,6 @@ kbd {
   padding: 10px 8px;
   overflow-x: hidden;
   gap: 4px;
-  transition: width 0.14s ease;
 }
 #sidebar button {
   padding: 10px;
@@ -136,15 +131,28 @@ kbd {
   background: #eaf1fb;
 }
 body.pinned #sidebar,
-#sidebar:focus-within,
+#sidebar:has(:focus-visible),
 #sidebar:hover {
   width: 230px;
 }
-body:not(.pinned) #sidebar:is(:hover, :focus-within) {
+body:not(.pinned) #sidebar:is(:hover, :has(:focus-visible)) {
   box-shadow: 6px 0 16px #193f7212;
 }
-body:not(.pinned) #sidebar:not(:hover, :focus-within) button span {
+body:not(.pinned) #sidebar:not(:hover, :has(:focus-visible)) button span {
   display: none;
+}
+@media (min-width: 951px) and (prefers-reduced-motion: no-preference) {
+  body:not(.pinned) #sidebar {
+    transition: width 0.13s ease-out;
+  }
+  body:not(.pinned) #sidebar button span {
+    animation: reveal-label 80ms 0.1s backwards;
+  }
+  @keyframes reveal-label {
+    from {
+      opacity: 0;
+    }
+  }
 }
 body.pinned #layout {
   grid-template-columns: 230px minmax(0, 1fr);
@@ -399,6 +407,7 @@ main:has(.directory-scroll),
   font-weight: 600;
 }
 .config {
+  container-type: inline-size;
   max-width: 1070px;
 }
 .config > h3 {
@@ -498,7 +507,7 @@ main:has(.directory-scroll),
     width: 230px;
     box-shadow: 8px 0 30px #10254220;
   }
-  body.menu #sidebar:not(:hover, :focus-within) button span {
+  body.menu #sidebar:not(:hover, :has(:focus-visible)) button span {
     display: inline;
   }
   #sidebar .pin {
@@ -514,16 +523,18 @@ main:has(.directory-scroll),
   .return {
     display: none;
   }
+  .directory-scroll,
+  .config-scroll {
+    padding: 32px 24px 52px;
+  }
+}
+@container (max-width: 545px) {
   .config-line {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
   }
   .config-line > div:last-child {
     justify-content: flex-start;
-  }
-  .directory-scroll,
-  .config-scroll {
-    padding: 32px 24px 52px;
   }
 }
 @media (max-width: 710px) {
@@ -539,7 +550,7 @@ main:has(.directory-scroll),
   #org-select svg:first-child {
     display: none;
   }
-  .brand svg {
+  .brand img {
     width: 24px;
   }
   #org-select {
@@ -614,7 +625,7 @@ main:has(.directory-scroll),
     padding: 4px 8px;
     min-height: 28px;
   }
-  .member-grid button svg {
+  .member-grid button:not(.id-copy) svg {
     display: none;
   }
   .table-foot {

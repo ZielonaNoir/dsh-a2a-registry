@@ -2,25 +2,37 @@
   "name": "@yaoguang/dsh-registry",
   "private": true,
   "description": "摇光 DSH 披露注册站与本地出站同步代理",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "packageManager": "bun@1.3.4",
   "type": "module",
   "engines": {
     "node": ">=24.11.0"
   },
   "scripts": {
+    "dev": "bun run build && node test/isolated.mjs --dev",
+    "check": "tsc --noEmit",
+    "build": "bun run check && vite build",
     "start": "node server.mjs",
     "agent": "node agent.mjs",
     "test": "node --test test/*.test.mjs",
     "test:browser": "node test/browser.mjs",
-    "test:isolated": "node test/isolated.mjs"
+    "test:isolated": "bun run build && node test/isolated.mjs"
   },
   "dependencies": {
-    "lucide": "0.577.0",
     "pg": "8.23.1",
     "ws": "8.23.3",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "playwright": "1.66.0"
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "5.2.0",
+    "lucide-react": "1.91.0",
+    "playwright": "1.66.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
   }
 }

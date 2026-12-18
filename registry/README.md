@@ -8,22 +8,44 @@
 2. 打开「我的 DSH → 绑定 DSH」。本机绑定需要确认一次性码。只有需要此机执行分支推理时才开启问答，该操作可能使用实例模型额度。远程设备在自己的终端申请绑定码。
 3. 在已保存的 DSH 私人会话行点击「披露对话」。先审阅文字、排除项、标题和附件，再选具体接收人、能力和有效期，最后确认。持续同步包含将来的新消息。建议对敏感项目使用独立会话。
 4. 接收方在「披露对话」选择收到的记录。可在授权范围内阅读、下载允许的文本附件、交给自己的 DSH 或向来源 DSH 提问。分支保留独立上下文，后续更新需在分支内显式确认。没有访问权时可以从同组织的设备卡片发起访问申请。
-5. 所有者在「我披露的 → 管理披露」查看授权和访问记录、增减权限、暂停、恢复或撤回。在「我的 DSH」可关闭权限申请、撤销实例或设备。只撤销一项授权时，接收者通过其他有效授权仍可能可以访问。
+5. 所有者在「我的披露 → 管理披露」查看授权和访问记录、增减权限、暂停、恢复或撤回。在「我的 DSH」可关闭权限申请、撤销实例或设备。只撤销一项授权时，接收者通过其他有效授权仍可能可以访问。
+
+## 开发与构建
+
+控制台使用 React 19、严格模式 TypeScript 和 Vite。Bun 1.3.4 管理依赖和脚本，服务、网关和同步代理使用 Node.js 24.11 或更新的 24.x。DSH Web 插件继续使用宿主的 React。两个组件独立版本化，注册站源码标签格式为 `registry-vX.Y.Z`。
+
+在仓库根目录执行以下命令。开发环境需要 Docker。
+
+```sh
+cd registry
+bun install --frozen-lockfile --ignore-scripts
+bun run dev
+```
+
+打开终端输出的 `http://127.0.0.1:<端口>/dsh-registry/`。Vite 提供热更新，开发网关使用临时 PostgreSQL、虚构账号、合成记录和模拟模型。按 Ctrl+C 停止并回收临时数据库。登录、退出和修改密码由正式宿主负责。请勿向本地演示页面输入真实密码，也不要将开发服务器开放到外网。
+
+- `bun run check` 执行类型检查。`bun run build` 先检查再生成 `web/dist/`。
+- 部署时从同一提交复制 `web/dist/` 和服务代码。在单独的干净目录使用 `package.json` 和 `bun.lock` 执行 `bun install --production --frozen-lockfile --ignore-scripts`。生产节点只需要 Node.js、生产依赖和构建产物。禁止部署测试入口、开发服务器、用户数据和开发环境配置。
+- 统一登录网关转发整个 `/dsh-registry/` 前缀，包括 `assets/`。服务启动时读取构建产物，升级后重启注册站。保留原有 `api/`、`local/` 和设备连接路由。
 
 ## 从空库测试
 
-需要 Node.js 24.11 或更新的 24.x、npm、Docker 和 Chrome。请在仓库根目录执行。
+准备 Node.js、Bun、Docker 和 Chrome。请在仓库根目录执行。
 
 ```sh
-npm test
+bun run test
 cd registry
-npm ci --ignore-scripts
-npm run test:isolated -- --browser
+bun install --frozen-lockfile --ignore-scripts
+bun run test:isolated --browser
 ```
 
-`test:isolated` 创建临时 PostgreSQL 17，绑定随机回环端口并使用临时凭据。它以数据库管理员身份连续执行两次迁移，以不拥有表的普通角色执行测试，再在可回滚事务中核验清理和审计。它还会使用临时证书和本机 TLS 代理，从另一个进程经 WSS 验证独立设备的绑定、预览、断线重启、增量同步和撤回。正常结束时停止并回收测试容器。浏览器测试使用虚构账号、合成日志和模拟模型。无需生产密钥。只有后端测试时可省略 `-- --browser`。使用 Playwright 自带 Chromium 时，先执行 `npx playwright install chromium` 并设置 `CHROME_CHANNEL=bundled`。设置 `DSH_SCREENSHOTS` 可指定测试截图目录。
+`test:isolated` 构建控制台并创建临时 PostgreSQL 17，绑定随机回环端口并使用临时凭据。它以数据库管理员身份连续执行两次迁移，以不拥有表的普通角色执行测试，再在可回滚事务中核验清理和审计。还会使用临时证书和本机 TLS 代理，从另一个进程经 WSS 验证独立设备的绑定、预览、断线重启、增量同步和撤回。正常结束时停止并回收测试容器。
 
-`npm test` 在 registry 目录默认仅运行无需数据库的协议测试。手动运行集成套件需设置 `PGHOST=127.0.0.1`、`PGPORT`、`PGDATABASE=registry_test`、`PGUSER=dshreg`、`PGPASSWORD`、`DSH_TEST_DB=registry_test`。测试会模拟整个账号目录，禁止指向非测试数据库。`test/native.mjs` 是额外的 Windows 集成检查，需测试用 DSH Web 0.3.0-rc.2 和 node-win-x64 安装目录 `DSH_FIXTURE`、模拟 DSH v4 日志 `SYNTHETIC_ARCHIVE` 及宿主反向代理测试适配器 `TEST_PROXY`。请勿传入真实用户目录。
+`--browser` 在生产构建上验证组织管理、权限变更、两种分支和撤回，同时单独验证 Vite 开发入口。浏览器使用虚构账号、合成日志和模拟模型，无需生产密钥。只跑后端测试时可省略 `--browser`。使用 Playwright 自带 Chromium 时，先执行 `bunx playwright install chromium` 并设置 `CHROME_CHANNEL=bundled`。设置 `DSH_SCREENSHOTS` 可指定测试截图目录。
+
+`bun run test` 在 registry 目录默认仅运行无需数据库的协议测试。手动运行集成套件需先构建并设置 `PGHOST=127.0.0.1`、`PGPORT`、`PGDATABASE=registry_test`、`PGUSER=dshreg`、`PGPASSWORD`、`DSH_TEST_DB=registry_test`。测试会模拟整个账号目录，禁止指向非测试数据库。
+
+Windows 下可以用 `bun run test:isolated --browser --native` 额外检查原生 DSH 私人会话行、历史预览和确认前不发布。需预设测试用 DSH Web 0.3.0-rc.2 和 node-win-x64 安装目录 `DSH_FIXTURE`、模拟 DSH v4 日志 `SYNTHETIC_ARCHIVE` 及宿主反向代理测试适配器 `TEST_PROXY`。请勿传入真实用户目录。
 
 ## 部署接口
 

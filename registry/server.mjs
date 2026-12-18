@@ -1,6 +1,6 @@
 import { createPublicKey } from 'node:crypto'
 import http from 'node:http'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import {
   base,
@@ -17,18 +17,22 @@ import { database } from './lib/store.mjs'
 import { devices } from './lib/device.mjs'
 import { command, identity, list } from './lib/commands.mjs'
 
-const asset = new Map([
-  ['', 'index.html'],
-  ['style.css', 'style.css'],
-  ['app.js', 'app.js'],
-  ['ui.js', 'ui.js'],
-  ['console.js', 'console.js'],
-  ['console.css', 'console.css'],
-  ['dialogs.js', 'dialogs.js'],
-  ['lucide.js', '../node_modules/lucide/dist/umd/lucide.min.js'],
-])
-const types = { html: 'text/html', js: 'text/javascript', css: 'text/css' }
+// Only the deployed build is addressable. Never resolve a request path on disk.
+function webAssets() {
+  const root = new URL('./web/dist/', import.meta.url)
+  const assets = new Map()
+  const add = (path, name, type) =>
+    assets.set(path, { type: type + '; charset=utf-8', data: readFileSync(new URL(name, root)) })
+  add('', 'index.html', 'text/html')
+  for (const file of readdirSync(new URL('assets/', root), { withFileTypes: true })) {
+    if (!file.isFile() || !/^[\w-]+\.(js|css)$/.test(file.name)) continue
+    const path = 'assets/' + file.name
+    add(path, path, path.endsWith('.css') ? 'text/css' : 'text/javascript')
+  }
+  return assets
+}
 export function registry({ db, publicKey, watchMs = 4500 }) {
+  const assets = webAssets()
   const verify = authorizer(publicKey),
     rate = limiter(),
     watchers = new Set()
@@ -102,12 +106,11 @@ export function registry({ db, publicKey, watchMs = 4500 }) {
       }
       const url = req.url.slice(base.length)
       check(req.url.startsWith(base) && !who.workspace)
-      if (req.method === 'GET' && asset.has(url)) {
-        const name = asset.get(url)
-        const data = readFileSync(new URL('./web/' + name, import.meta.url))
+      if (req.method === 'GET' && assets.has(url)) {
+        const { data, type } = assets.get(url)
         res
           .writeHead(200, {
-            'content-type': types[name.split('.').at(-1)] + '; charset=utf-8',
+            'content-type': type,
             'cache-control': 'no-store',
           })
           .end(data)

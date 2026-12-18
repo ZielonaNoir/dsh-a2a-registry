@@ -38,6 +38,9 @@ body {
   height: 100dvh;
   min-height: 380px;
 }
+#root {
+  height: 100%;
+}
 h1,
 h2,
 h3,
@@ -873,9 +876,6 @@ label.field > * {
   }
   .brand {
     font-size: 15px;
-  }
-  .brand svg {
-    width: 25px;
   }
   .heading {
     gap: 8px;

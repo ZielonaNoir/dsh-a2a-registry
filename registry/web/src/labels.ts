@@ -1,18 +1,4 @@
-export const $ = (q) => document.querySelector(q)
-export const esc = (x) =>
-  String(x ?? '').replace(
-    /[&<>"']/g,
-    (y) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[y],
-  )
-export const icon = (name) => `<i data-lucide="${name}" aria-hidden="true"></i>`
-export const btn = (action, label, ic = '', cl = '', id = '', value = '') =>
-  `<button type="button" data-action="${action}" class="${cl}" data-id="${esc(id)}" data-value="${esc(value)}">${ic ? icon(ic) : ''}${esc(label)}</button>`
-export const badge = (x, color = '') =>
-  `<span class="badge ${color}"><span class="dot"></span>${esc(x)}</span>`
-export const opt = (id, name, selected = false) =>
-  `<option value="${esc(id)}" ${selected ? 'selected' : ''}>${esc(name)}</option>`
-export const meta = (s) => `<div class="meta">${esc(s)}</div>`
-export const when = (x) =>
+export const when = (x: string | number | null | undefined) =>
   x
     ? new Date(x)
         .toLocaleString('zh-CN', {
@@ -25,11 +11,7 @@ export const when = (x) =>
         })
         .replaceAll('/', '-')
     : '—'
-export const day = (x) => when(x).slice(0, 10)
-export const empty = (ic, title, body = '', actions = '') =>
-  `<div class="empty">${icon(ic)}<h3>${esc(title)}</h3>${esc(body)}<div class="actions">${actions}</div></div>`
-export const item = (heading, sub = '', actions = '', info = '') =>
-  `<div class="item"><div><div class="row wrap"><strong>${esc(heading)}</strong>${info}</div>${sub ? meta(sub) : ''}</div><div class="actions">${actions}</div></div>`
+export const day = (x: string | number) => when(x).slice(0, 10)
 export const roles = { owner: '所有者', admin: '管理员', member: '成员', guest: '访客' }
 export const capabilities = {
   'conversation.read': '读取对话',
@@ -62,18 +44,51 @@ export const applicationStatus = {
   acknowledged: '已确认',
 }
 export const labels = { ...phases, ...jobs, ...applicationStatus }
-export const status = (p) =>
-  badge(
-    labels[p] || p,
-    ['active', 'complete', 'approved'].includes(p)
-      ? 'good'
-      : ['syncing', 'queued', 'paused', 'running', 'pending'].includes(p)
-        ? 'warn'
-        : p === 'failed'
-          ? 'danger'
-          : '',
-  )
-const errors = {
+export const operations: Record<string, string> = {
+  'org.renamed': '修改组织名',
+  'org.created': '创建组织',
+  'org.joined': '加入组织',
+  'invite.created': '生成邀请码',
+  'member.role': '变更角色',
+  'member.remove': '移除成员',
+  'team.created': '创建团队',
+  'team.deleted': '删除团队',
+  'team.added': '加入团队',
+  'team.removed': '移出团队',
+  'request.revoked': '申请已撤销',
+  'instance.bound': '绑定 DSH',
+  'instance.revokeInstance': '撤销实例',
+  'instance.revokeDevice': '撤销设备',
+  'instance.requests': '修改申请设置',
+  'grant.created': '新增授权',
+  'grant.revoked': '撤销授权',
+  'grant.expired': '授权到期',
+  'sync.started': '开始同步',
+  'disclosure.published': '完成回填',
+  'disclosure.read': '读取对话',
+  'disclosure.pause': '暂停披露',
+  'disclosure.resume': '恢复披露',
+  'disclosure.withdraw': '撤回披露',
+  'disclosure.expired': '披露失效',
+  'disclosure.purged': '删除正文',
+  'attachment.download': '下载附件',
+  'action.requested': '申请动作',
+  'request.sent': '提出申请',
+  'request.expired': '申请过期',
+  'request.approved': '批准申请',
+  'request.acknowledged': '确认动作申请',
+  'request.denied': '拒绝申请',
+  'request.cancelled': '取消申请',
+  'branch.own': '交给自己的 DSH',
+  'branch.source': '询问来源 DSH',
+  'branch.advanced': '更新快照',
+  'branch.read': '读取分支',
+  'branch.queued': '分支排队',
+  'branch.dispatched': '分派分支',
+  'branch.replied': '分支已回复',
+  'branch.failed': '分支未完成',
+}
+const errors: Record<string, string> = {
   change_title: '请先改写披露标题，以免包含排除的消息。',
   auth: '登录已过期，请重新登录摇光。',
   inactive: '账号权限暂不可用，请稍后重试。',
@@ -108,32 +123,13 @@ const errors = {
   no_updates: '当前分支已是最新。',
   paused: '已暂停同步。',
 }
-export const explain = (e) => errors[e?.message || e] || errors.unavailable
-export async function call(data, local = false) {
-  const url = local ? './local/command' : data ? './api/command' : './api/state'
-  const r = await fetch(url, {
-    method: data ? 'POST' : 'GET',
-    cache: 'no-store',
-    headers: data ? { 'Content-Type': 'application/json', 'X-DSH-Registry': '1' } : {},
-    body: data ? JSON.stringify(data) : undefined,
-    signal: AbortSignal.timeout(25000),
-  })
-  const value = await r.json().catch(() => null)
-  if (!value || !r.ok) throw Error(value?.error || (r.status === 401 ? 'auth' : 'unavailable'))
-  return value
+
+export class ValidationError extends Error {}
+export function ensure(value: unknown, detail: string): asserts value {
+  if (!value) throw new ValidationError(detail)
 }
-let to
-export function toast(text) {
-  const el = $('#toast')
-  el.textContent = text
-  el.hidden = false
-  clearTimeout(to)
-  to = setTimeout(() => (el.hidden = true), 3500)
-}
-export function paint() {
-  window.lucide?.createIcons()
-}
-export function turn(m, author, bot = 'DSH') {
-  const self = (m.role || m.kind) === 'user'
-  return `<div class="turn"><span class="avatar ${self ? '' : 'bot'}">${icon(self ? 'user' : 'bot')}</span><div><strong>${esc(self ? author : bot)}</strong><time>${when(m.at)}</time><p>${esc(m.text)}</p></div></div>`
+export function explain(error: unknown) {
+  if (error instanceof ValidationError) return error.message
+  const key = error instanceof Error ? error.message : String(error)
+  return Object.hasOwn(errors, key) ? errors[key] : errors.unavailable
 }
