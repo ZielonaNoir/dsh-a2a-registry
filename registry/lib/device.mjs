@@ -23,17 +23,20 @@ async function prove(db, challenge, p) {
   )
   safe(p.card.name)
   return db.tx(null, async (t) => {
-    const r = await t.one(
-      'SELECT d.owner,d.pub,d.revoked,i.revoked AS disabled,i.device,i.card,u.blocked FROM instances i JOIN devices d ON i.device=d.id JOIN people u ON u.id=d.owner WHERE i.id=$1',
-      p.instance,
-    )
-    if (r) {
+    const lookup = () =>
+      t.one(
+        'SELECT d.owner,d.pub,d.revoked,i.revoked AS disabled,i.device,i.card,u.blocked FROM instances i JOIN devices d ON i.device=d.id JOIN people u ON u.id=d.owner WHERE i.id=$1',
+        p.instance,
+      )
+    const authorize = (r) => {
       check(r.device === p.device && eq(r.pub, p.pub) && (!p.expected || r.owner === p.expected))
       check(!r.revoked && !r.disabled, 'revoked', 410)
       check(!r.blocked, 'inactive')
       check(!p.card.answer || r.card.answer)
       return { owner: r.owner, id: p.instance }
     }
+    const current = await lookup()
+    if (current) return authorize(current)
     check(p.pair, 'revoked', 410)
     const d = await t.one('SELECT * FROM devices WHERE id=$1', p.device)
     if (d) check(!d.revoked && eq(d.pub, p.pub) && d.owner === p.expected, 'revoked', 410)
@@ -47,6 +50,13 @@ async function prove(db, challenge, p) {
       p.card,
     )
     check(created, 'conflict', 409)
+    // A bind can commit while this upsert waits on its DELETE. Recheck while we
+    // own the pending row so a reconnect cannot revive the one-time code.
+    const bound = await lookup()
+    if (bound) {
+      await t.q('DELETE FROM pending WHERE instance=$1', p.instance)
+      return authorize(bound)
+    }
     return { expires: created.expires }
   })
 }

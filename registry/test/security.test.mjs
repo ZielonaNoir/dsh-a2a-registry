@@ -5,6 +5,7 @@ import { once } from 'node:events'
 import { WebSocket } from 'ws'
 import { eventually, lab } from './lab.mjs'
 import { stamp } from '../lib/bridge.mjs'
+import { command } from '../lib/commands.mjs'
 import { proofBytes, sha, read, branch, download, action, digest, link } from '../lib/protocol.mjs'
 import { enrollment, dial } from '../device/link.mjs'
 const run = (name, fn) =>
@@ -201,6 +202,29 @@ run(
     await assert.rejects(dial(h.url, first), /revoked/)
   },
 )
+run('a reconnect racing the bind commit cannot recreate a consumed pairing code', async (h) => {
+  const [a] = h.users
+  await h.api(a)
+  const device = enrollment(a.id, a.key, 'workstation', false)
+  assert.equal(await dial(h.url, device), null)
+  const bind = { op: 'bind', code: device.pair }
+  let connecting
+  await h.db.tx(a.id, async (t) => {
+    await command(t, a, bind)
+    // The reconnect sees the old state and waits on the pending row held by bind.
+    connecting = dial(h.url, device)
+    await eventually(() =>
+      t.one(
+        'SELECT 1 FROM pg_locks WHERE NOT granted AND pg_backend_pid()=ANY(pg_blocking_pids(pid))',
+      ),
+    )
+  })
+  const link = await connecting
+  link?.close()
+  assert.deepEqual(await h.api(a, bind, 400), { error: 'invalid_code' })
+  assert.equal(link?.owner, a.id)
+  assert.equal((await h.api(a)).devices.length, 1)
+})
 run(
   'partial batches invisible, duplicate acknowledgement and hash conflict, no offline uploads, cancel outstanding jobs',
   async (h) => {
